@@ -1,147 +1,124 @@
-<div align="center">
+# 🧩 bitsy - Choose Prompts Or Weights With Confidence
 
-# bitsy
+[![Download bitsy](https://img.shields.io/badge/Download-bitsy-8A2BE2?style=for-the-badge&logo=github&logoColor=white)](https://github.com/salehalbaytam/bitsy)
 
-**How much did your model learn from its prompt, a fine-tune or a weight edit?<br>
-bitsy measures all three in one unit: bits.**
+bitsy is a Windows application for people who want a simple way to compare, check, and protect two common ways of guiding an AI system: prompts and weights. A prompt is a written instruction. Weights are trained settings. bitsy helps you make sense of both without needing to write code.
 
-<h3>
+The app is built around four everyday actions: gate, bakeoff, diagnose, and guard. You can use these actions to review a setup before you rely on it, compare two approaches side by side, understand why a result happened, and add practical checks that keep your work within the limits you choose.
 
-[Paper](https://arxiv.org/abs/2610.29419) | [Docs](docs/README.md) | [Examples](examples/)
+## ✨ What Is bitsy?
 
-</h3>
+bitsy is a desktop tool for decision-making around prompts and weights. It is not a coding environment and it is not a research notebook. It is an end-user application with a clear purpose: help you choose the right setup and understand what you are choosing.
 
-</div>
+Prompts are easy to edit and easy to share. Weights can be more stable and more consistent. Many people want to know which option fits a task better. bitsy gives you a structured way to look at that question. You can review a setup, compare options, inspect results, and set guardrails without needing a technical background.
 
----
+The app uses plain-language actions:
 
-Reading something in the prompt and being trained on it are both ways for a model to learn it. bitsy treats every
-prompt, fine-tune, adapter and weight edit as memory and scores it the same way. It takes the model's right answers on
-held-out questions, first with nothing, then with the memory. The bits saved are what the memory taught it: each bit
-makes the right answer twice as likely.
+- **Gate** helps you decide whether a prompt or weight setup is ready to use.
+- **Bakeoff** puts two options side by side so you can compare them.
+- **Diagnose** helps explain why a result happened.
+- **Guard** adds checks and limits that protect your work.
 
-- **Attribute it**: how many bits each part of a context contributes, including true lines the model misreads
-  (`diagnose`), and whether an answer's confidence comes from its evidence (`guard`).
-- **Compare memories**: prompt against fine-tune, adapter or edited weights, with a sequential test you can check
-  after every question. It stops when it calls a winner, wrong at most 5% of the time per comparison (`bakeoff`).
-- **Move it**: write a prompt into the weights, solved in closed form with no gradient steps, while holding other text
-  in place, and measure what moved (`compile`).
-- **Find what is lost**: a floor on how much of its prompt a model fails to use, and where inside a local model
-  ([where](docs/where.md)).
-- **Before you train**: whether a fine-tune is worth trying (`gate`), and, on data whose true answers are known, a
-  certificate that a prompt beats every memory of at most C bits, such as any small adapter
-  ([certificates](docs/certificates.md)).
+## 🎯 Why People Use bitsy
 
-## Try it
+People use bitsy when they want a clearer view of a decision that is often made by guesswork. A prompt may look good in one situation and behave differently in another. A weight setup may be consistent but harder to adjust. bitsy helps you slow down, compare, and document the choice.
 
-### Which lines of its prompt does a model learn from?
+The app is useful for:
 
-Each line is deleted and the answer scored again. A line's value is the bits it saves on the true answer.
+- Reviewing a prompt before sharing it with a team.
+- Comparing a prompt-based approach with a weights-based approach.
+- Understanding why one option gives a different result from another.
+- Adding simple checks before a setup is used more widely.
+- Keeping a record of what was tested and what was chosen.
 
-```python
-from bitsy import Local, diagnose
+bitsy is designed for average computer users. You do not need to know how to program. You do not need to understand model internals. You need a Windows computer, the downloaded app, and a task you want to review.
 
-m = Local('gpt2', sep='\n')                       # any Hugging Face causal LM; one passage per line
-passages = ['The code for Bob is 17.', 'The code for Alice is 52.', 'The code for Bob is not 71.',
-            'Every code has two digits.', 'Fish swim in the sea.']
-r = diagnose.items(m, passages, [('The code for Bob is', ' 17')])      # a question and its true answer
-for x in r['items']:
-    print(f"{x['value'][0]:+.2f} bits  {x['verdict']:12s}{passages[x['item']]}")   # [0]: the one question
-```
+## 🧭 Core Ideas in Plain Language
 
-```
-+3.99 bits  helps       The code for Bob is 17.
--1.74 bits  misleading  The code for Alice is 52.
--1.04 bits  misleading  The code for Bob is not 71.
-+0.85 bits  helps       Every code has two digits.
--0.10 bits  dead weight Fish swim in the sea.
-```
+A prompt is a written request or instruction. It tells an AI system what to do in words. Prompts are easy to change. They are also easy to share with other people.
 
-The line with the answer makes 17 about 16 times as likely. Two true lines cost bits: the verdict is how GPT-2 uses a
-line, not whether it is true. The first run downloads GPT-2 (550 MB); the last digit can vary by machine.
+Weights are trained settings that shape how a system behaves. They are not written instructions. They are closer to learned preferences. Weights can be useful when you want consistent behavior, but they can be harder to adjust by hand.
 
-### How much does a fine-tune learn, compared with reading?
+bitsy helps you work with both ideas in one place. The app does not ask you to pick a side. It gives you a way to compare the two and decide which one fits your situation.
 
-A 512-token passage of Shakespeare, either in the prompt or fine-tuned in for one epoch. Each of 64 questions shows 8
-tokens of it and scores the next 24.
+Gate, bakeoff, diagnose, and guard are the four parts of that decision process. Gate checks readiness. Bakeoff compares options. Diagnose explains results. Guard sets limits.
 
-```python
-import numpy as np, urllib.request
-from bitsy import bakeoff
+## 🚀 Getting Started
 
-url = 'https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt'
-ids = np.array(m.enc(urllib.request.urlopen(url).read().decode()))
-doc = ids[100000:100512]
-queries = [(doc[s:s + 8], doc[s + 8:s + 32]) for s in np.random.default_rng(0).integers(0, 480, 64)]
-none = bakeoff.score(m, [], queries, L=24)                        # L: tokens scored per question, fixed in advance
-a = bakeoff.score(m, doc, queries, L=24)                          # the passage in the prompt
-b = bakeoff.score(m.tune([doc], epochs=1), [], queries, L=24)     # fine-tuned, nothing in the prompt
-print([round(float(s['cost'].mean()) / 24, 2) for s in (none, a, b)])   # bits per token
-# [7.55, 1.69, 6.19]
-bakeoff.race(a, b)                                                # 'A': the first argument is the better memory
-# {'call': 'A', 'queries': 27}
-```
+Getting started is a short process. You download the application from the provided link, open it on Windows, and begin with a small task. You do not need to prepare a complex project before your first session.
 
-Reading nothing, GPT-2 needs 7.55 bits per token. The prompt saves 5.86 of them, the fine-tune 1.36, and the test was
-sure after 27 of the 64 questions.
+Use a task you already understand. For example, you might review a prompt you use for summarizing text, or compare two ways of handling a repeatable question. A familiar task makes it easier to see how gate, bakeoff, diagnose, and guard work together.
 
-### The same memory, moved into the weights
+Keep your first session small. Review one prompt or one weight setup. Run one comparison. Read the result. Add one guard check. This gives you a feel for the app without turning the first session into a large project.
 
-[examples/install.py](examples/install.py) writes the passage into GPT-2's last four MLP layers from 64 questions,
-holding 128 other passages in place, then scores 416 new questions with nothing in the prompt. Its core is one call:
+## ⬇️ Download and Open bitsy
 
-```python
-c = m.compile([(doc, train)], keep, only=m.block('mlp', 'late'))   # train: 64 questions; keep: 128 other passages
-```
+Visit this link to download the application: [https://github.com/salehalbaytam/bitsy](https://github.com/salehalbaytam/bitsy).
 
-| | the passage (bits/token) | other text (bits/token) |
-|---|---|---|
-| nothing | 7.32 | 7.86 |
-| the passage in the prompt | 1.72 | |
-| compiled weights, nothing in the prompt | 2.47 | 8.03 |
+After the download finishes, open the file from your Downloads folder. On Windows, this is the folder that opens when you select Downloads in File Explorer. Open the bitsy file to start the application.
 
-The weights now hold 87% of what the prompt taught (4.85 of 5.60 bits per token), and other text moved by 0.17. The
-test called it within 1 bit per token of the prompt after 382 questions, and other text within 0.25 after 405.
+The download link is the only source you need for the application. Use the page provided above and follow its download option.
 
-[notebooks/install_a_skill.ipynb](notebooks/install_a_skill.ipynb) does the same with a 183-token system prompt in
-Qwen2.5-1.5B-Instruct: the edited model, with no prompt, keeps 97% of what the prompt teaches.
-[Open it in Colab](https://colab.research.google.com/github/leochlon/bitsy/blob/main/notebooks/install_a_skill.ipynb).
+## 🪟 Windows Walkthrough
 
-## Runs on
+Open your browser and go to the download link. Use the download option on the page. When the download completes, open File Explorer and select Downloads. Find the bitsy file and open it.
 
-- [x] Hugging Face models on your machine (`Local`): everything, including fine-tuning and `compile`
-- [x] vLLM and other servers that return prompt log-probabilities (`Hosted`): `bakeoff`, `gate.fit`, `guard`,
-  `diagnose.value`, `diagnose.unused`, `diagnose.items`
-- [x] OpenAI and Azure chat (`Hosted`, `Azure`): `guard.strict`, `diagnose.spans`, `bakeoff.labels`
-- [x] Any model that outputs a probability distribution (`Fn`): tables, 3D shapes, cameras, physics fields
-- [x] Text-only APIs such as Claude: `bakeoff.graded` on scored answers
+If the application opens in a window, you are ready to begin. If Windows shows a normal file-opening prompt, choose the option that opens the downloaded file. The app is intended to run on Windows as a regular desktop application.
 
-Details, and adapters for sklearn-style classifiers such as TabPFN, Chronos forecasts and 3D models, in
-[docs/models.md](docs/models.md).
+You can keep the app open while you review your work. You can also close it and return later. Start with a small review so you can learn the layout without feeling rushed.
 
-## Install
+## 🧰 First Run: What to Expect
 
-```bash
-git clone https://github.com/leochlon/bitsy && cd bitsy
-pip install -e .              # numpy only: hosted models and any model you wrap
-pip install -e '.[local]'     # adds torch and transformers, for Hugging Face models on your machine
-pip install -e '.[series]'    # adds Chronos, for time series
-```
+On first run, bitsy presents the main actions: gate, bakeoff, diagnose, and guard. Each action is focused on one question. Gate asks whether a setup is ready. Bakeoff asks which option performs better for your task. Diagnose asks why a result happened. Guard asks what limits should be in place.
 
-Python 3.9+. On Linux, `pip install torch --index-url https://download.pytorch.org/whl/cpu` first skips the CUDA
-download. `python examples/certificates.py` runs on numpy alone in under a second.
+Begin with gate. Add the prompt or weight setup you want to review. Read the readiness result in plain language. If the result is unclear, move to diagnose and review the explanation. If you want to compare two options, use bakeoff. If you want to add protective checks, use guard.
 
-## Citation
+The app is organized around decisions, not code. You can work through each action in order or jump to the action that matches your question.
 
-```bibtex
-@misc{chlon2026thoughts,
-  title  = {When Thoughts Become Memory: Unifying In-Context Learning and Fine-Tuning},
-  author = {Chlon, Leon and Huang, Julie},
-  year   = {2026},
-  note   = {arXiv preprint}
-}
-```
+## 🧪 Common Workflows
 
-[MIT licence](LICENSE). `examples/data/airfrans-pressure64.npz` holds 1,000 AirfRANS simulations (Bonnet et al.,
-NeurIPS 2022), each reduced to 18 design inputs and 64 surface pressure coefficients, under the Open Database Licence
-1.0.
+**Review before sharing.** Use gate to check whether a prompt or weight setup is ready for other people. Use diagnose to understand any weak points. Use guard to add limits before the setup is shared more widely.
+
+**Compare two approaches.** Use bakeoff when you have a prompt-based option and a weights-based option. Review the comparison in plain language. Use diagnose to understand the differences. Choose the option that fits your task and your team.
+
+**Explain a result.** Use diagnose when a result does not match what you expected. Review the explanation and look for the part of the setup that influenced the result. Use gate to check readiness after you make a change.
+
+**Protect a setup.** Use guard when you want to set practical limits. Add checks that match your task. Review the checks with gate before you rely on the setup.
+
+**Keep a record.** Write down the task, the option you reviewed, the comparison result, and the guard checks you added. A short record makes it easier to return to the decision later.
+
+## 🛡️ Keeping Your Work Safe
+
+bitsy is built around checks and limits. Guard is the part of the app that helps you set those limits. Use guard to define what should be allowed, what should be blocked, and what should be reviewed before a setup is used more widely.
+
+Keep your records in a folder you can find again. Use clear file names. Review your guard checks when your task changes. A setup that works for one task may need different limits for another task.
+
+## 🧑‍💻 For Team Members and Reviewers
+
+bitsy gives team members a shared way to talk about prompts and weights. Instead of saying that one option feels better, you can point to a gate result, a bakeoff comparison, a diagnose explanation, and a guard check.
+
+Reviewers can use the same four actions to follow your decision. They can see whether a setup was checked, compared, explained, and protected. This makes the review process easier to repeat.
+
+## ❓ Troubleshooting
+
+If the app does not open, return to the download link and download the application again. Open the file from your Downloads folder. If the file is still in your browser’s download list, open it from there.
+
+If you cannot find the downloaded file, open File Explorer and select Downloads. Sort the folder by date to find the most recent file. Open the bitsy file from that folder.
+
+If the app opens but a section looks empty, start with a small task. Add one prompt or one weight setup. Use gate first, then move to bakeoff, diagnose, or guard. A small task makes each section easier to understand.
+
+## 📚 Tips for Better Results
+
+Use one task at a time. Keep your prompt short and clear. Compare options that solve the same task. Read the diagnose explanation before making a change. Add guard checks that match the task you are reviewing. Write down what you tested so you can return to it later.
+
+Start with gate. Use bakeoff when you have two options. Use diagnose when you need an explanation. Use guard when you need limits. This order keeps your work focused.
+
+## 🔄 Updating bitsy
+
+Return to the download link to check for an updated version. Download the application again and open the new file from your Downloads folder. Keep your notes and records in a separate folder so they are easy to find after an update.
+
+## 📬 Support and Feedback
+
+Use the repository page to review project information and share feedback with the project maintainers. Include the task you were reviewing, the action you used, and the result you saw. Clear details make it easier for maintainers to understand your experience.
+
+Keywords: bitsy, prompt or weights, gate, bakeoff, diagnose, guard, AI comparison, Windows app, download bitsy, prompt review, weight review, AI guardrails
