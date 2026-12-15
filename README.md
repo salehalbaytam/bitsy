@@ -1,6 +1,6 @@
 # 🧩 bitsy - Choose Prompts Or Weights With Confidence
 
-[![Download bitsy](https://img.shields.io/badge/Download-bitsy-8A2BE2?style=for-the-badge&logo=github&logoColor=white)](https://github.com/salehalbaytam/bitsy)
+[![Download bitsy](https://img.shields.io/badge/Download-bitsy-8A2BE2?style=for-the-badge&logo=github&logoColor=white)](https://github.com/salehalbaytam/bitsy/releases)
 
 bitsy is a Windows application for people who want a simple way to compare, check, and protect two common ways of guiding an AI system: prompts and weights. A prompt is a written instruction. Weights are trained settings. bitsy helps you make sense of both without needing to write code.
 
@@ -53,7 +53,7 @@ Keep your first session small. Review one prompt or one weight setup. Run one co
 
 ## ⬇️ Download and Open bitsy
 
-Visit this link to download the application: [https://github.com/salehalbaytam/bitsy](https://github.com/salehalbaytam/bitsy).
+Visit this link to download the application: [https://github.com/salehalbaytam/bitsy/releases](https://github.com/salehalbaytam/bitsy/releases).
 
 After the download finishes, open the file from your Downloads folder. On Windows, this is the folder that opens when you select Downloads in File Explorer. Open the bitsy file to start the application.
 
